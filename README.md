@@ -4,14 +4,14 @@
 
 **A small, readable, self-improving terminal coding agent.**
 
-Streaming · 16 tools · plan mode · sub-agents · RLM for huge inputs · auto-compaction · undo · Terminal-Bench adapter · a loop that improves its own code
+Streaming · 14 tools (+2 web) · plan mode · sub-agents · RLM for huge inputs · auto-compaction · undo · Terminal-Bench adapter · a loop that improves its own code
 
 </div>
 
 ```
 ╭──────────────────────────────────────────────────────────────╮
 │ turbocode  ·  terminal coding agent                          │
-│ model z-ai/glm-5.3   tools 16                                │
+│ model z-ai/glm-5.3   tools 14                                │
 │ cwd   ~/projects/app                                         │
 │                                                              │
 │ /help for commands · /plan <task> to plan first · Ctrl+D     │
@@ -50,6 +50,7 @@ turbocode -p "fix the failing test" -y     # headless: run to completion, print 
 turbocode -p "..." --max-cost 0.50         # hard spending cap in USD
 turbocode --plan "migrate to pydantic v2"  # investigate read-only and propose a plan first
 turbocode --resume                         # continue the last session in this folder
+turbocode --reasoning low                  # fewer thinking tokens: cheaper and faster
 ```
 
 | Command | What it does |
@@ -120,7 +121,47 @@ Each accepted version is the one that runs the next iteration, so the improver i
 python selfimprove/loop.py --iterations 5 --budget 3.0
 ```
 
-RESULTS_PLACEHOLDER
+## Results
+
+All numbers below are from real runs with `z-ai/glm-5.3` on OpenRouter. The raw data is in [`evals/results/`](evals/results).
+
+### Terminal-Bench 2.0 (subset)
+20 tasks sampled with a fixed seed ([`evals/tbench_subset.txt`](evals/tbench_subset.txt)): 3 easy, 13 medium, 4 hard.
+The run was stopped after 15 tasks finished, to stay within a $10 budget.
+
+| | |
+|---|---|
+| **Passed** | **11 / 15 (73%)** |
+| Cost | $3.10 total, median ≈ $0.12 per task |
+| Failures | `chess-best-move`, `code-from-image` (image understanding), `cobol-modernization`, `extract-elf` (hit the wall-clock limit) |
+
+This is a 15-task subset, **not** an official leaderboard score. Leaderboard runs use all 89 tasks with
+several trials each. Run it yourself with `evals/run_tbench.sh`.
+
+### Local eval suite
+17 tasks with hidden checkers (bug fixing, log analysis, SQL, git recovery, C builds, a background HTTP server,
+an O(1) TTL cache, a stack-language interpreter, …): **16 / 17 passed for $0.59**.
+
+### Self-improvement loop
+Four iterations, each run by turbocode on its own source:
+
+| iter | proposed change (written by turbocode) | result | verdict |
+|---|---|---|---|
+| 1 | check the spec's literal examples; stop over-testing | 15/17, 20% cheaper | discarded |
+| 2 | (spent its budget diagnosing; no edit) | — | no change |
+| 3 | (ran out of budget mid-edit; offline tests failed) | — | rejected by the test gate |
+| 4 | treat the task's examples as ground truth before finishing | 13/17, 41% cheaper | discarded |
+
+No change was accepted. The guardrails worked as designed: each candidate was cheaper but solved fewer tasks,
+so it was thrown away, and a half-finished edit was stopped by the test gate. Two lessons:
+- On a suite the agent already nearly maxes out, single-run evaluation noise (±1–2 tasks) is larger than the effect of a
+  prompt tweak. A harder eval set, or repeated trials per candidate, would give the loop a real gradient.
+- The improver's cost is dominated by the model's reasoning tokens (147k output tokens in one iteration). The new
+  `--reasoning low` flag cut output tokens by 65% on a test task.
+
+**Limitation:** the improver runs with normal file access, so it *can* read the eval checkers. Its instructions forbid
+special-casing them, and changes to `evals/`, `tests/` and `selfimprove/` are reverted automatically. Proper isolation
+(running the improver in a sandbox without the checkers) is future work.
 
 ## Development
 

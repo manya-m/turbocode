@@ -36,6 +36,7 @@ def parse_args(argv=None):
     p.add_argument("-m", "--model", default=DEFAULT_MODEL)
     p.add_argument("--max-cost", type=float, default=None, help="stop when this many USD have been spent")
     p.add_argument("--max-steps", type=int, default=150)
+    p.add_argument("--reasoning", choices=["low", "medium", "high"], help="reasoning effort (fewer thinking tokens = cheaper)")
     p.add_argument("--plan", action="store_true", help="plan mode for the initial prompt")
     p.add_argument("--resume", action="store_true", help="continue the last session in this directory")
     p.add_argument("--stats", help="write usage stats JSON to this file when done (headless)")
@@ -86,6 +87,8 @@ def main(argv=None):
         ui = PlainUI()
 
     llm = LLM(model=args.model, max_cost=args.max_cost)
+    if args.reasoning:
+        llm.reasoning = args.reasoning
     system = build_system_prompt(executor, interactive, load_project_notes(executor))
     agent = Agent(llm, executor, ui, system, interactive=interactive,
                   auto_approve=args.yes or not interactive, max_steps=args.max_steps)
@@ -144,7 +147,7 @@ def _command(line, agent, llm, executor, ui):
     if cmd in ("/exit", "/quit"):
         return "exit"
     if cmd == "/help":
-        ui.console.print(HELP)
+        ui.console.print(HELP, markup=False)
     elif cmd == "/plan":
         if not rest.strip():
             ui.info("usage: /plan <task>")
@@ -166,9 +169,11 @@ def _command(line, agent, llm, executor, ui):
     elif cmd == "/undo":
         undo(agent, ui)
     elif cmd == "/tools":
+        from rich.text import Text
         for t in agent.tools.values():
-            ui.console.print(f"  [bold]{t.name}[/]{'' if t.read_only else ' [yellow](asks permission)[/]'}  "
-                             f"[dim]{t.description[:90]}[/]")
+            ui.console.print(Text.assemble(("  " + t.name.ljust(12), "bold"),
+                                           ("  asks " if not t.read_only else "       ", "yellow"),
+                                           (t.description.split(". ")[0].rstrip("."), "dim")))
     elif cmd == "/resume":
         _resume(agent, executor, ui)
     else:

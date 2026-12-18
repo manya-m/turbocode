@@ -1,0 +1,6 @@
+iter	commit	passed	total	cost	status	change
+0	b9e3fb7a	16	17	0.59	baseline	-
+1	-	15	17	0.4737	discard	Require running task-spec examples verbatim before finishing; curb self-invented over-testing.
+2	-	-	-	-	no-change	Stopped: budget of $0.30 reached (spent $0.5165)
+3	-	-	-	-	tests-failed	Stopped: budget of $0.30 reached (spent $0.3122)
+4	-	13	17	0.3454	discard	Require verifying work against the task's literal examples as ground truth before finishing.

@@ -1,0 +1,101 @@
+{
+ "benchmark": "terminal-bench@2.0",
+ "model": "z-ai/glm-5.3",
+ "agent": "turbocode 0.2.0",
+ "subset": "20 tasks sampled with seed 42 (evals/tbench_subset.txt); run stopped after 15 completed to stay within budget",
+ "completed": 15,
+ "passed": 11,
+ "cost_usd": 3.1,
+ "tasks": [
+  {
+   "task": "bn-fit-modify",
+   "reward": 1.0,
+   "cost_usd": 0.1249,
+   "note": ""
+  },
+  {
+   "task": "break-filter-js-from-html",
+   "reward": 1.0,
+   "cost_usd": 0.0522,
+   "note": ""
+  },
+  {
+   "task": "build-cython-ext",
+   "reward": 1.0,
+   "cost_usd": 0.5014,
+   "note": ""
+  },
+  {
+   "task": "chess-best-move",
+   "reward": 0.0,
+   "cost_usd": 0.4179,
+   "note": ""
+  },
+  {
+   "task": "cobol-modernization",
+   "reward": 0.0,
+   "cost_usd": 0.2972,
+   "note": "AgentTimeoutError"
+  },
+  {
+   "task": "code-from-image",
+   "reward": 0.0,
+   "cost_usd": 0.5499,
+   "note": ""
+  },
+  {
+   "task": "crack-7z-hash",
+   "reward": 1.0,
+   "cost_usd": 0.011,
+   "note": ""
+  },
+  {
+   "task": "extract-elf",
+   "reward": 0.0,
+   "cost_usd": 0.1896,
+   "note": "AgentTimeoutError"
+  },
+  {
+   "task": "feal-linear-cryptanalysis",
+   "reward": 1.0,
+   "cost_usd": 0.3143,
+   "note": ""
+  },
+  {
+   "task": "financial-document-processor",
+   "reward": 1.0,
+   "cost_usd": 0.505,
+   "note": ""
+  },
+  {
+   "task": "fix-code-vulnerability",
+   "reward": 1.0,
+   "cost_usd": 0.0187,
+   "note": ""
+  },
+  {
+   "task": "git-leak-recovery",
+   "reward": 1.0,
+   "cost_usd": 0.0475,
+   "note": ""
+  },
+  {
+   "task": "multi-source-data-merger",
+   "reward": 1.0,
+   "cost_usd": 0.009,
+   "note": ""
+  },
+  {
+   "task": "overfull-hbox",
+   "reward": 1.0,
+   "cost_usd": 0.058,
+   "note": ""
+  },
+  {
+   "task": "prove-plus-comm",
+   "reward": 1.0,
+   "cost_usd": 0.0024,
+   "note": ""
+  }
+ ]
+}

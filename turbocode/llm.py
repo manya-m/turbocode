@@ -8,6 +8,7 @@ from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAI
 
 DEFAULT_MODEL = os.environ.get("TURBOCODE_MODEL", "z-ai/glm-5.3")
 BASE_URL = os.environ.get("TURBOCODE_BASE_URL", "https://openrouter.ai/api/v1")
+REASONING = os.environ.get("TURBOCODE_REASONING")  # low | medium | high: caps "thinking" tokens on OpenRouter
 
 # USD per million tokens (input, output). Used only when the provider does not report cost.
 FALLBACK_PRICES = {"z-ai/glm-5.3": (0.07, 1.40)}
@@ -34,6 +35,7 @@ class Usage:
 class LLM:
     model: str = DEFAULT_MODEL
     max_cost: float | None = None
+    reasoning: str | None = REASONING
     usage: Usage = field(default_factory=Usage)
     last_prompt_tokens: int = 0
 
@@ -49,6 +51,12 @@ class LLM:
     def _check_budget(self):
         if self.max_cost is not None and self.usage.cost >= self.max_cost:
             raise BudgetExceeded(f"budget of ${self.max_cost:.2f} reached (spent ${self.usage.cost:.4f})")
+
+    def _extra(self) -> dict:
+        extra = {"usage": {"include": True}}
+        if self.reasoning:
+            extra["reasoning"] = {"effort": self.reasoning}
+        return extra
 
     def _record(self, usage):
         if usage is None:
@@ -75,7 +83,7 @@ class LLM:
         """Stream one assistant turn. Returns (message_dict, finish_reason)."""
         self._check_budget()
         kwargs = dict(model=self.model, messages=messages, stream=True,
-                      stream_options={"include_usage": True}, extra_body={"usage": {"include": True}})
+                      stream_options={"include_usage": True}, extra_body=self._extra())
         if tools:
             kwargs["tools"] = tools
         for attempt in range(4):
@@ -128,7 +136,7 @@ class LLM:
     def complete(self, messages, max_tokens=None) -> str:
         """One non-streaming call that returns plain text (used for summaries and RLM sub-calls)."""
         self._check_budget()
-        kwargs = dict(model=self.model, messages=messages, extra_body={"usage": {"include": True}})
+        kwargs = dict(model=self.model, messages=messages, extra_body=self._extra())
         if max_tokens:
             kwargs["max_tokens"] = max_tokens
         response = self.client.chat.completions.create(**kwargs)
