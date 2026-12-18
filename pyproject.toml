@@ -1,0 +1,16 @@
+[project]
+name = "turbocode"
+version = "0.1.0"
+description = "A minimal terminal coding agent"
+requires-python = ">=3.9"
+dependencies = ["openai"]
+
+[project.scripts]
+turbocode = "turbocode:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["turbocode"]
