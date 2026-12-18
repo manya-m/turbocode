@@ -1,16 +1,22 @@
 [project]
 name = "turbocode"
-version = "0.1.0"
-description = "A minimal terminal coding agent"
-requires-python = ">=3.9"
-dependencies = ["openai"]
+version = "0.2.0"
+description = "A self-improving terminal coding agent with streaming, plan mode, RLM and sub-agents"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = ["openai>=1.40", "rich>=13"]
+
+[project.optional-dependencies]
+bench = ["harbor"]
+dev = ["pytest"]
 
 [project.scripts]
-turbocode = "turbocode:main"
+turbocode = "turbocode.cli:main"
 
 [build-system]
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools]
-py-modules = ["turbocode"]
+[tool.setuptools.packages.find]
+include = ["turbocode*"]
