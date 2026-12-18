@@ -55,7 +55,10 @@ def main():
     p.add_argument("--budget", type=float, default=3.0, help="USD for the whole loop")
     p.add_argument("--improver-cost", type=float, default=0.4)
     p.add_argument("--parallel", type=int, default=6)
+    p.add_argument("--reuse-baseline", help="eval dir of the current HEAD to reuse instead of re-running it")
+    p.add_argument("--notes", help="extra evidence for the improver (e.g. benchmark observations)")
     a = p.parse_args()
+    notes = Path(a.notes).read_text() if a.notes else ""
 
     RUNS.mkdir(parents=True, exist_ok=True)
     log_path = RUNS / "results.tsv"
@@ -64,6 +67,7 @@ def main():
     best = git("rev-parse", "HEAD")
     git("branch", "-f", "self-improve", best)
     spent, history = 0.0, []
+    git("branch", "-f", "self-improve", best)
 
     def worktree(name, commit):
         path = RUNS / name
@@ -72,20 +76,28 @@ def main():
         return path
 
     base_wt = worktree("base", best)
-    print(f"[si] evaluating baseline {best[:8]}", flush=True)
-    best_summary = run_all(base_wt, RUNS / "eval-0", parallel=a.parallel)
-    best_eval_dir = RUNS / "eval-0"
-    spent += best_summary["cost"]
-    with open(log_path, "a") as f:
-        f.write(f"0\t{best[:8]}\t{best_summary['passed']}\t{best_summary['total']}\t{best_summary['cost']}\tbaseline\t-\n")
+    if a.reuse_baseline:
+        best_eval_dir = Path(a.reuse_baseline)
+        best_summary = json.loads((best_eval_dir / "summary.json").read_text())
+        rows = [l.split("\t") for l in log_path.read_text().splitlines()[1:] if l.strip()]
+        history = [f"- iter {r[0]} [{r[5]}] {r[6]} -> {r[2]}/{r[3]}" for r in rows if r[5] not in ("baseline",)]
+        start = max([int(r[0]) for r in rows] + [0]) + 1
+    else:
+        print(f"[si] evaluating baseline {best[:8]}", flush=True)
+        best_eval_dir = RUNS / "eval-0"
+        best_summary = run_all(base_wt, best_eval_dir, parallel=a.parallel)
+        spent += best_summary["cost"]
+        start = 1
+        with open(log_path, "a") as f:
+            f.write(f"0\t{best[:8]}\t{best_summary['passed']}\t{best_summary['total']}\t{best_summary['cost']}\tbaseline\t-\n")
     print(f"[si] baseline {best_summary['passed']}/{best_summary['total']} ${best_summary['cost']:.3f}", flush=True)
 
-    for it in range(1, a.iterations + 1):
+    for it in range(start, start + a.iterations):
         if spent + a.improver_cost + best_summary["cost"] * 1.5 > a.budget:
             print(f"[si] stopping: budget (${spent:.2f} of ${a.budget:.2f} spent)")
             break
         wt = worktree(f"iter-{it}", best)
-        prompt = PROGRAM + "\n\n" + dossier(best_eval_dir, best_summary, history)
+        prompt = PROGRAM + "\n\n" + dossier(best_eval_dir, best_summary, history) + (f"\n\n## Other benchmark observations\n{notes}" if notes else "")
         stats = RUNS / f"improver-{it}.stats.json"
         env = {**os.environ, "PYTHONPATH": str(wt), "PATH": f"{ROOT / '.venv' / 'bin'}:{os.environ['PATH']}"}
         print(f"[si] iter {it}: improver running", flush=True)
